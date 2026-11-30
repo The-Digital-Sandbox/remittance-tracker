@@ -39,3 +39,27 @@ The design decisions behind the remittance tracker, and why each was made. Newes
 - **Decision:** `Corridor`, `ProviderOffer` and `Quote` live in `Domain/`, in the `RemittanceTracker.Api.Domain` namespace, as public records.
 - **Why:** Keeping the models apart from the HTTP setup in `Program.cs` makes them easy to find, test and reuse. Records are immutable by default, which suits values like a quote that should never change after it is created.
  
+ ## 10. .NET 10 (LTS) rather than .NET 11
+
+- **Decision:** The project targets .NET 10, and EF Core packages are pinned to version 10.
+- **Why:** .NET 10 is a long-term support release, supported for three years. .NET 11 is a standard-term release, supported for about 18 months. Production systems generally run on LTS versions. EF Core 11 only supports .NET 11, so the packages are pinned to stop `dotnet add package` pulling in an incompatible version.
+
+## 11. SQLite in development, Azure SQL in production
+
+- **Decision:** Local development uses SQLite through EF Core. The hosted version will use Azure SQL.
+- **Why:** SQL Server needs at least 2 GB of RAM to run locally, which the development machine can't spare. EF Core separates the code from the database provider, so the entities, migrations and queries stay the same, and only the provider package and connection string change. SQLite has no exact decimal type, so EF Core stores `decimal` values as text to keep them exact. For the same reason, sorting by cost happens in C# after the query, not in SQL.
+
+## 12. A separate request type for creating offers
+
+- **Decision:** `POST /offers` accepts a `CreateOfferRequest`, not the `Offer` entity itself.
+- **Why:** Binding straight to the entity would let a client set fields it shouldn't, such as `Id` or `ObservedAtUtc` (known as overposting). The request type only accepts the fields a client is allowed to supply. The server sets the timestamp, trims the provider name and stores currency codes in upper case.
+
+## 13. Validation errors as problem details
+
+- **Decision:** Invalid requests return 400 using `Results.ValidationProblem`, which follows the standard problem details format (RFC 9457) with content type `application/problem+json`. Every invalid field is reported at once.
+- **Why:** It's a recognised standard that clients and tools already understand, and ASP.NET Core supports it out of the box. Reporting all errors together saves a client from fixing them one round trip at a time. Validation also guards against missing fields arriving as null, because C#'s null checking only applies at compile time.
+
+## 14. Dates stay UTC when read back from the database
+
+- **Decision:** A `UtcDateTimeConverter` is applied to every `DateTime` property by convention in `AppDbContext.ConfigureConventions`. It converts values to UTC on the way in and marks them as UTC on the way out.
+- **Why:** SQLite stores dates as text and loses the `DateTimeKind`. Dates came back as `Unspecified`, so the API returned them without the trailing `Z`, and a client would read them as local time, an hour out during British Summer Time. A test reproduced the bug first: it saves an offer, reads it back through a fresh `DbContext` so EF Core can't return its cached copy, and checks the kind is UTC. Applying the converter by convention means any `DateTime` added later is covered automatically.
