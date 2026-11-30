@@ -100,7 +100,7 @@ The reasoning behind every design decision is in [docs/DECISIONS.md](docs/DECISI
  
 ## Disclosure
  
-I'm a co-founder of, and hold equity in, [Spondula](https://spondula.com), a payments company. Spondula is not included in any comparison here.
+I was a founding engineer at, and hold equity in, [Spondula](https://spondula.com), a payments company. Spondula is not included in any comparison here.
  
 ## Built with
  
