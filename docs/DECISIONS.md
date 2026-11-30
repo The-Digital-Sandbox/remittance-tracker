@@ -63,3 +63,43 @@ The design decisions behind the remittance tracker, and why each was made. Newes
 
 - **Decision:** A `UtcDateTimeConverter` is applied to every `DateTime` property by convention in `AppDbContext.ConfigureConventions`. It converts values to UTC on the way in and marks them as UTC on the way out.
 - **Why:** SQLite stores dates as text and loses the `DateTimeKind`. Dates came back as `Unspecified`, so the API returned them without the trailing `Z`, and a client would read them as local time, an hour out during British Summer Time. A test reproduced the bug first: it saves an offer, reads it back through a fresh `DbContext` so EF Core can't return its cached copy, and checks the kind is UTC. Applying the converter by convention means any `DateTime` added later is covered automatically.
+
+## 15. The ECB reference rate, via Frankfurter, as the benchmark
+
+- **Decision:** The mid-market rate comes from the European Central Bank's daily reference rates, fetched from the free Frankfurter API. Each rate is stored with its date and its source.
+- **Why:** The ECB is a neutral, official source, so the benchmark isn't set by any of the providers being compared. Frankfurter needs no API key and publishes the ECB data as JSON. The limitation is that the ECB publishes one rate per working day (see decision 21).
+
+## 16. Rates refreshed by a background service
+
+- **Decision:** `ExchangeRateRefresher`, a `BackgroundService`, fetches the rate when the app starts and every six hours after that. It skips rates it has already stored for that date, and logs failures without stopping the app. Integration tests remove it, so they never call the internet.
+- **Why:** Rates arrive without anyone having to trigger them. Six hours is plenty for a source that changes once a day. A failed fetch shouldn't take the API down, because the last stored rate is still valid. `HttpClient` is injected, not created per call, so .NET manages the connections.
+
+## 17. No rate, no answer
+
+- **Decision:** `GET /quotes` returns `503 Service Unavailable` if no exchange rate has been stored yet. Every successful response includes the rate it used, its date and its source.
+- **Why:** Calculating against a made-up or missing benchmark would produce numbers that look precise but mean nothing. Stating the rate with every answer lets anyone check the figures for themselves.
+
+## 18. Quotes record how money arrives, the amount quoted and the evidence
+
+- **Decision:** Each offer records its `DeliveryMethod` (`BankAccount`, `CashPickup` or `MobileWallet`), the `QuotedAmount` and an optional https `SourceUrl`. `GET /quotes` only returns offers quoted for exactly the amount asked about. The enum is sent and stored as text, using an attribute on the enum so every serialiser agrees.
+- **Why:** Delivery method changes the price a lot. Cash pickup was more than twice the cost of a mobile wallet from the same provider in the first snapshot. Fees often change with the amount, so reusing a £200 quote for £500 would be an estimate presented as a fact. The delivery method is nullable in the request, so a missing value is rejected instead of quietly becoming the first option.
+
+## 19. No sample data in the app
+
+- **Decision:** The app no longer seeds made-up providers on startup. Tests create the data they need themselves.
+- **Why:** A public price tracker shouldn't be able to show invented prices next to real ones. Tests that set up their own data don't depend on whatever the app happens to seed, and can't break when that changes.
+
+## 20. Provider prices are collected by hand, not scraped
+
+- **Decision:** Provider quotes are recorded manually from each provider's public price calculator, with no account created and no transfer started. Crowdsourced submissions with screenshot evidence, and official feeds from providers, are planned. Only the benchmark exchange rate is automated.
+- **Why:** None of the providers offer a public API for consumer prices. Their calculators call internal endpoints, but most providers' terms forbid automated access, they block it, and it breaks with every site redesign. Manual collection is slower but legitimate, and it's close to how the World Bank gathers its own data. Collecting about eight providers at two amounts takes around 30 minutes a week.
+
+## 21. Planned: measure each quote against the rate at the moment it was captured
+
+- **Decision:** Each offer will store the mid-market rate at the time it was captured, with that rate's source and timestamp, and its cost will always be calculated against that stored rate. An intraday rate source will be added, with the ECB rate kept as a daily cross-check. The benchmark will not come from any provider being compared.
+- **Why:** The ECB rate is fixed once a day, at about 14:15 Central European Time. In the first snapshot, quotes taken in the evening were compared with the afternoon rate, so market movement in between was counted as provider margin. One provider's rate even came out better than the benchmark. Freezing the benchmark on each quote makes every cost reproducible, and makes trends over time meaningful.
+
+## 22. Planned: model the costs that don't appear in the headline price
+
+- **Decision:** Offers will gain a flag for fees deducted from the amount sent, a percentage fee charged to the recipient at payout, a flag for promotional or first-transfer rates, and free-text notes. Charges that can't be known in advance, such as fees from banks along a SWIFT route, will be recorded as caveats rather than numbers.
+- **Why:** The first snapshot found all of these. One provider deducts its fee from the amount sent instead of adding it on top. Another charges recipients in Lebanon 2% at payout, which doesn't appear in the total shown to the sender. Promotional rates and first-transfer discounts made some quotes look cheaper than a regular sender would ever pay. Leaving these out would make the cheapest-looking option misleading.
