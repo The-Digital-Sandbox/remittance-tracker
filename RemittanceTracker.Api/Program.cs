@@ -1,3 +1,4 @@
+using RemittanceTracker.Api.Domain;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -15,15 +16,24 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 var corridors = new List<Corridor>
-
-
 {
     new("GB", "LB", "GBP", "USD"),
     new("GB", "LB", "GBP", "LBP"),
 };
 
+const decimal midRate = 1.27m;
+var offers = new List<ProviderOffer>
+{
+    new("Provider A", 1.99m, 1.25m),
+    new("Provider B", 0m, 1.21m),
+    new("Provider C", 4.99m, 1.26m),
+};
+
+app.MapGet("/quotes", (decimal amount) =>
+    offers
+        .Select(o => new Quote(o.Provider, amount, o.Fee, o.Rate, midRate))
+        .OrderBy(q => q.TotalCost));
+
 app.MapGet("/corridors", () => corridors);
 
 app.Run();
-
-record Corridor(string FromCountry, string ToCountry, string SendCurrency, string ReceiveCurrency);
