@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using RemittanceTracker.Api.Data;
+using RemittanceTracker.Api.Rates;
 
 namespace RemittanceTracker.Tests;
 
@@ -21,6 +22,8 @@ public class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
             services.AddDbContext<AppDbContext>(options => options.UseSqlite(_connection));
+                        var refresher = services.Single(d => d.ImplementationType == typeof(ExchangeRateRefresher));
+            services.Remove(refresher);
         });
     }
 
