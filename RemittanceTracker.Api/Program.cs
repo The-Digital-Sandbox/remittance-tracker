@@ -80,5 +80,10 @@ app.MapPost("/offers", async (CreateOfferRequest request, AppDbContext db) =>
     return Results.Created($"/offers/{offer.Id}", offer);
 });
 
+app.MapGet("/offers/{id:int}", async (int id, AppDbContext db) =>
+    await db.Offers.FindAsync(id) is { } offer
+        ? Results.Ok(offer)
+        : Results.NotFound());
+
 app.Run();
 
