@@ -25,16 +25,6 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
-
-    if (!db.Offers.Any())
-    {
-        var now = DateTime.UtcNow;
-        db.Offers.AddRange(
-            new Offer { Provider = "Provider A", SendCurrency = "GBP", ReceiveCurrency = "USD", Fee = 1.99m, Rate = 1.25m, ObservedAtUtc = now },
-            new Offer { Provider = "Provider B", SendCurrency = "GBP", ReceiveCurrency = "USD", Fee = 0m, Rate = 1.21m, ObservedAtUtc = now },
-            new Offer { Provider = "Provider C", SendCurrency = "GBP", ReceiveCurrency = "USD", Fee = 4.99m, Rate = 1.26m, ObservedAtUtc = now });
-        db.SaveChanges();
-    }
 }
 
 // Configure the HTTP request pipeline.
@@ -66,8 +56,13 @@ app.MapGet("/quotes", async (decimal amount, AppDbContext db) =>
         .ToListAsync();
 
     var quotes = offers
-        .Select(o => new Quote(o.Provider, amount, o.Fee, o.Rate, midRate.Rate))
-        .OrderBy(q => q.TotalCost);
+        .Where(o => o.QuotedAmount == amount)
+        .Select(o => (Offer: o, Quote: new Quote(o.Provider, amount, o.Fee, o.Rate, midRate.Rate)))
+        .OrderBy(x => x.Quote.TotalCost)
+        .Select(x => new ProviderQuote(
+            x.Offer.Provider, x.Offer.DeliveryMethod, x.Offer.Fee, x.Offer.Rate,
+            x.Quote.AmountReceived, x.Quote.FxMarginPercent, x.Quote.TotalCost, x.Quote.TotalCostPercent,
+            x.Offer.SourceUrl, x.Offer.ObservedAtUtc));
 
     return Results.Ok(new QuotesResponse(midRate.Rate, midRate.RateDate, midRate.Source, quotes));
 });
