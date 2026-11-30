@@ -1,7 +1,7 @@
 using RemittanceTracker.Api.Contracts;
 using RemittanceTracker.Api.Domain;
 using Microsoft.EntityFrameworkCore;
-using RemittanceTracker.Api.Data;  
+using RemittanceTracker.Api.Data;
 using RemittanceTracker.Api.Rates;
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,17 +48,25 @@ var corridors = new List<Corridor>
     new("GB", "LB", "GBP", "LBP"),
 };
 
-const decimal midRate = 1.27m;
-
 app.MapGet("/quotes", async (decimal amount, AppDbContext db) =>
 {
+    var midRate = await db.ExchangeRates
+        .Where(r => r.BaseCurrency == "GBP" && r.QuoteCurrency == "USD")
+        .OrderByDescending(r => r.RateDate)
+        .FirstOrDefaultAsync();
+
+    if (midRate is null)
+        return Results.Problem("No exchange rate is available yet. Try again shortly.", statusCode: 503);
+
     var offers = await db.Offers
         .Where(o => o.SendCurrency == "GBP" && o.ReceiveCurrency == "USD")
         .ToListAsync();
 
-    return offers
-        .Select(o => new Quote(o.Provider, amount, o.Fee, o.Rate, midRate))
+    var quotes = offers
+        .Select(o => new Quote(o.Provider, amount, o.Fee, o.Rate, midRate.Rate))
         .OrderBy(q => q.TotalCost);
+
+    return Results.Ok(new QuotesResponse(midRate.Rate, midRate.RateDate, midRate.Source, quotes));
 });
 
 app.MapGet("/corridors", () => corridors);
