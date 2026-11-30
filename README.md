@@ -1,5 +1,7 @@
 # Remittance Tracker
 
+![CI](https://github.com/The-Digital-Sandbox/remittance-tracker/actions/workflows/ci.yml/badge.svg)
+
 An open-source tracker that shows what it really costs to send money home, starting with the UK to Lebanon.
 
 ## Why
