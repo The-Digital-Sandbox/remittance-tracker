@@ -9,5 +9,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     {
         configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
     }
+    public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
 }
 
