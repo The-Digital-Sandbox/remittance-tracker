@@ -1,0 +1,8 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace RemittanceTracker.Api.Data;
+
+public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+{
+    public DbSet<Offer> Offers => Set<Offer>();
+}
