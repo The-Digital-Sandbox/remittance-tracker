@@ -3,6 +3,7 @@ using RemittanceTracker.Api.Domain;
 using Microsoft.EntityFrameworkCore;
 using RemittanceTracker.Api.Data;
 using RemittanceTracker.Api.Rates;
+using System.Text.Json.Serialization;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -15,6 +16,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddHttpClient<FrankfurterClient>(client =>
     client.BaseAddress = new Uri("https://api.frankfurter.dev/"));
 builder.Services.AddHostedService<ExchangeRateRefresher>();
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 var app = builder.Build();
 
@@ -85,6 +88,9 @@ app.MapPost("/offers", async (CreateOfferRequest request, AppDbContext db) =>
         Fee = request.Fee,
         Rate = request.Rate,
         ObservedAtUtc = DateTime.UtcNow,
+        DeliveryMethod = request.DeliveryMethod!.Value,
+        QuotedAmount = request.QuotedAmount,
+        SourceUrl = request.SourceUrl,
     };
 
     db.Offers.Add(offer);

@@ -55,6 +55,10 @@ namespace RemittanceTracker.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("DeliveryMethod")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("Fee")
                         .HasColumnType("TEXT");
 
@@ -63,6 +67,9 @@ namespace RemittanceTracker.Api.Migrations
 
                     b.Property<string>("Provider")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("QuotedAmount")
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("Rate")
@@ -74,6 +81,9 @@ namespace RemittanceTracker.Api.Migrations
 
                     b.Property<string>("SendCurrency")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceUrl")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

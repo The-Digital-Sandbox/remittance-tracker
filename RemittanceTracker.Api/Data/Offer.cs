@@ -1,4 +1,5 @@
 namespace RemittanceTracker.Api.Data;
+using RemittanceTracker.Api.Domain;
 
 public class Offer
 {
@@ -9,4 +10,7 @@ public class Offer
     public decimal Fee { get; set; }
     public decimal Rate { get; set; }
     public DateTime ObservedAtUtc { get; set; }
+    public DeliveryMethod DeliveryMethod { get; set; }
+    public decimal QuotedAmount { get; set; }
+    public string? SourceUrl { get; set; }
 }

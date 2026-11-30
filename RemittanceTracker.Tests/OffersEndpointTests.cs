@@ -12,7 +12,14 @@ public class OffersEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var response = await _client.PostAsJsonAsync("/offers", new
         {
-            provider = "Test Provider", sendCurrency = "gbp", receiveCurrency = "usd", fee = 2.5m, rate = 1.24m,
+            provider = "Test Provider",
+            sendCurrency = "gbp",
+            receiveCurrency = "usd",
+            fee = 2.5m,
+            rate = 1.24m,
+            deliveryMethod = "CashPickup",
+            quotedAmount = 200m,
+            sourceUrl = "https://example.com/quote",
         });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -27,7 +34,12 @@ public class OffersEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var response = await _client.PostAsJsonAsync("/offers", new
         {
-            provider = "", sendCurrency = "pounds", receiveCurrency = "usd", fee = -1m, rate = 0m,
+            provider = "",
+            sendCurrency = "pounds",
+            receiveCurrency = "usd",
+            fee = -1m,
+            rate = 0m,
+            quotedAmount = 0m,
         });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -36,5 +48,7 @@ public class OffersEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Contains("sendCurrency", body);
         Assert.Contains("fee", body);
         Assert.Contains("rate", body);
+        Assert.Contains("deliveryMethod", body);
+        Assert.Contains("quotedAmount", body);
     }
 }
