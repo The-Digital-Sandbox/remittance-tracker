@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="RemittanceTracker.Api/RemittanceTracker.Api.csproj" />
+  <Project Path="RemittanceTracker.Tests/RemittanceTracker.Tests.csproj" />
+</Solution>
