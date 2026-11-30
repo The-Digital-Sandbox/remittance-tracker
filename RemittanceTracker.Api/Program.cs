@@ -1,3 +1,4 @@
+using RemittanceTracker.Api.Contracts;
 using RemittanceTracker.Api.Domain;
 using Microsoft.EntityFrameworkCore;
 using RemittanceTracker.Api.Data;  
@@ -56,6 +57,28 @@ app.MapGet("/quotes", async (decimal amount, AppDbContext db) =>
 });
 
 app.MapGet("/corridors", () => corridors);
+
+app.MapPost("/offers", async (CreateOfferRequest request, AppDbContext db) =>
+{
+    var errors = request.Validate();
+    if (errors.Count > 0)
+        return Results.ValidationProblem(errors);
+
+    var offer = new Offer
+    {
+        Provider = request.Provider.Trim(),
+        SendCurrency = request.SendCurrency.ToUpperInvariant(),
+        ReceiveCurrency = request.ReceiveCurrency.ToUpperInvariant(),
+        Fee = request.Fee,
+        Rate = request.Rate,
+        ObservedAtUtc = DateTime.UtcNow,
+    };
+
+    db.Offers.Add(offer);
+    await db.SaveChangesAsync();
+
+    return Results.Created($"/offers/{offer.Id}", offer);
+});
 
 app.Run();
 
