@@ -2,6 +2,7 @@ using RemittanceTracker.Api.Contracts;
 using RemittanceTracker.Api.Domain;
 using Microsoft.EntityFrameworkCore;
 using RemittanceTracker.Api.Data;  
+using RemittanceTracker.Api.Rates;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -10,6 +11,10 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
+
+builder.Services.AddHttpClient<FrankfurterClient>(client =>
+    client.BaseAddress = new Uri("https://api.frankfurter.dev/"));
+builder.Services.AddHostedService<ExchangeRateRefresher>();
 
 var app = builder.Build();
 
