@@ -36,7 +36,7 @@ The design decisions behind the remittance tracker, and why each was made. Newes
 - **Why:** This is the standard .NET layout. It keeps test dependencies out of the deployed app, and `dotnet test` at the root runs everything. The first tests pin the core finding: a zero-fee transfer can cost more than a paid one.
 ## 9. Domain types in their own namespace
  
-- **Decision:** `Corridor`, `ProviderOffer` and `Quote` live in `Domain/`, in the `RemittanceTracker.Api.Domain` namespace, as public records.
+- **Decision:** `Corridor` and `Quote` live in `Domain/`, in the `RemittanceTracker.Api.Domain` namespace, as public records.
 - **Why:** Keeping the models apart from the HTTP setup in `Program.cs` makes them easy to find, test and reuse. Records are immutable by default, which suits values like a quote that should never change after it is created.
  
  ## 10. .NET 10 (LTS) rather than .NET 11
