@@ -1,7 +1,4 @@
 namespace RemittanceTracker.Api.Domain;
-
-public record ProviderOffer(string Provider, decimal Fee, decimal Rate);
-
 public record Quote(string Provider, decimal SendAmount, decimal Fee, decimal ProviderRate, decimal MidMarketRate)
 {
     public decimal AmountReceived => Round(SendAmount * ProviderRate);

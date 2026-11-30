@@ -12,6 +12,22 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+
+    if (!db.Offers.Any())
+    {
+        var now = DateTime.UtcNow;
+        db.Offers.AddRange(
+            new Offer { Provider = "Provider A", SendCurrency = "GBP", ReceiveCurrency = "USD", Fee = 1.99m, Rate = 1.25m, ObservedAtUtc = now },
+            new Offer { Provider = "Provider B", SendCurrency = "GBP", ReceiveCurrency = "USD", Fee = 0m, Rate = 1.21m, ObservedAtUtc = now },
+            new Offer { Provider = "Provider C", SendCurrency = "GBP", ReceiveCurrency = "USD", Fee = 4.99m, Rate = 1.26m, ObservedAtUtc = now });
+        db.SaveChanges();
+    }
+}
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -27,17 +43,17 @@ var corridors = new List<Corridor>
 };
 
 const decimal midRate = 1.27m;
-var offers = new List<ProviderOffer>
-{
-    new("Provider A", 1.99m, 1.25m),
-    new("Provider B", 0m, 1.21m),
-    new("Provider C", 4.99m, 1.26m),
-};
 
-app.MapGet("/quotes", (decimal amount) =>
-    offers
+app.MapGet("/quotes", async (decimal amount, AppDbContext db) =>
+{
+    var offers = await db.Offers
+        .Where(o => o.SendCurrency == "GBP" && o.ReceiveCurrency == "USD")
+        .ToListAsync();
+
+    return offers
         .Select(o => new Quote(o.Provider, amount, o.Fee, o.Rate, midRate))
-        .OrderBy(q => q.TotalCost));
+        .OrderBy(q => q.TotalCost);
+});
 
 app.MapGet("/corridors", () => corridors);
 
