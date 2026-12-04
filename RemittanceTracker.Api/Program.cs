@@ -75,17 +75,28 @@ app.MapPost("/offers", async (CreateOfferRequest request, AppDbContext db) =>
     if (errors.Count > 0)
         return Results.ValidationProblem(errors);
 
+    var sendCurrency = request.SendCurrency.ToUpperInvariant();
+    var receiveCurrency = request.ReceiveCurrency.ToUpperInvariant();
+
+    var benchmark = await db.ExchangeRates
+        .Where(r => r.BaseCurrency == sendCurrency && r.QuoteCurrency == receiveCurrency)
+        .OrderByDescending(r => r.RateDate)
+        .FirstOrDefaultAsync();
+
     var offer = new Offer
     {
         Provider = request.Provider.Trim(),
-        SendCurrency = request.SendCurrency.ToUpperInvariant(),
-        ReceiveCurrency = request.ReceiveCurrency.ToUpperInvariant(),
+        SendCurrency = sendCurrency,
+        ReceiveCurrency = receiveCurrency,
         Fee = request.Fee,
         Rate = request.Rate,
         ObservedAtUtc = DateTime.UtcNow,
         DeliveryMethod = request.DeliveryMethod!.Value,
         QuotedAmount = request.QuotedAmount,
         SourceUrl = request.SourceUrl,
+        BenchmarkRate = benchmark?.Rate,
+        BenchmarkRateDate = benchmark?.RateDate,
+        BenchmarkSource = benchmark?.Source, 
     };
 
     db.Offers.Add(offer);

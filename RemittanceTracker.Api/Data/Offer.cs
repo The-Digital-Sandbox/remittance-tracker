@@ -13,4 +13,7 @@ public class Offer
     public DeliveryMethod DeliveryMethod { get; set; }
     public decimal QuotedAmount { get; set; }
     public string? SourceUrl { get; set; }
+    public decimal? BenchmarkRate { get; set;}
+    public string? BenchmarkSource { get; set; }
+    public DateOnly? BenchmarkRateDate { get; set; }
 }

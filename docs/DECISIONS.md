@@ -103,3 +103,8 @@ The design decisions behind the remittance tracker, and why each was made. Newes
 
 - **Decision:** Offers will gain a flag for fees deducted from the amount sent, a percentage fee charged to the recipient at payout, a flag for promotional or first-transfer rates, and free-text notes. Charges that can't be known in advance, such as fees from banks along a SWIFT route, will be recorded as caveats rather than numbers.
 - **Why:** The first snapshot found all of these. One provider deducts its fee from the amount sent instead of adding it on top. Another charges recipients in Lebanon 2% at payout, which doesn't appear in the total shown to the sender. Promotional rates and first-transfer discounts made some quotes look cheaper than a regular sender would ever pay. Leaving these out would make the cheapest-looking option misleading.
+
+## 23. Benchmark Rate on offers use the latest stored ECB rate
+
+- **Decision:** Each offer records the ECB reference rate (via Frankfurter) that was current when it was captured, along with that rate's date and source. ECB rates are published once per working day, so the benchmark can lag the market by up to a day or more over weekends
+- **Why:** No free source with reliable intraday rates was found. The schema stores source and as-of date so a better source can be swapped in later. (Test Rates were tested using an arbitrary rate as just a Proof of Concept)

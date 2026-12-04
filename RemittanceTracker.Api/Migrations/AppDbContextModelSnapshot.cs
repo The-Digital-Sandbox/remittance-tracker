@@ -55,6 +55,15 @@ namespace RemittanceTracker.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<decimal?>("BenchmarkRate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("BenchmarkRateDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BenchmarkSource")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("DeliveryMethod")
                         .IsRequired()
                         .HasColumnType("TEXT");

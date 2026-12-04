@@ -46,6 +46,8 @@ Planned next: quotes submitted by people who send money to Lebanon themselves, w
 - **Some costs aren't modelled yet:** fees deducted from the amount sent rather than added on top, fees charged to the recipient at payout, and promotional rates for first-time customers.
 - **Bank transfers by SWIFT** can pick up charges from banks along the way that no provider can quote in advance.
 - **The Lebanese pound corridor** needs another rate source, because the ECB doesn't publish an LBP rate.
+- **Decision log 23** Benchmark rates are ECB daily reference rates, not live mid-market rates. Offers captured late in the day or on weekends are compared against a rate that may be a day or more old. 
+
 ## Running it
  
 Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
